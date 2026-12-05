@@ -6,6 +6,7 @@ namespace App\Modules\Conversation\Actions;
 
 use App\Modules\Account\Models\User;
 use App\Modules\Conversation\DTO\TurnInput;
+use App\Modules\Conversation\Enums\ConversationMode;
 use App\Modules\Conversation\Enums\TurnKind;
 use App\Modules\Conversation\Exceptions\ScenarioUnavailable;
 use App\Modules\Conversation\Models\Conversation;
@@ -53,6 +54,8 @@ final readonly class StartConversation
             'scenario_id' => $scenario->id,
             'target_language' => $language,
             'voice' => $voiceId === null ? null : TutorVoice::query()->active()->whereKey($voiceId)->value('voice'),
+            // Becomes Live only once a Live call could be set up for it (see `StartConversationController`).
+            'mode' => ConversationMode::Classic,
             'started_at' => now(),
         ]);
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Conversation\Http\Controllers\FinishConversationController;
 use App\Modules\Conversation\Http\Controllers\HintController;
 use App\Modules\Conversation\Http\Controllers\HistoryController;
+use App\Modules\Conversation\Http\Controllers\LiveSessionController;
+use App\Modules\Conversation\Http\Controllers\LiveTurnsController;
 use App\Modules\Conversation\Http\Controllers\PathController;
 use App\Modules\Conversation\Http\Controllers\StartConversationController;
 use App\Modules\Conversation\Http\Controllers\StoreTurnController;
@@ -28,5 +30,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('conversations/{conversation}/turns/{turn}/speech', TurnSpeechController::class)->scopeBindings();
         Route::post('conversations/{conversation}/hint', HintController::class);
         Route::post('conversations/{conversation}/finish', FinishConversationController::class);
+        // A new Gemini Live token for a call under way; the daily allowance of calls is charged inside.
+        Route::post('conversations/{conversation}/live', LiveSessionController::class);
     });
+
+    // A Live call's transcript, a few lines at a time: no model involved, so outside the AI throttle.
+    Route::post('conversations/{conversation}/live/turns', LiveTurnsController::class)->middleware('throttle:60,1');
 });

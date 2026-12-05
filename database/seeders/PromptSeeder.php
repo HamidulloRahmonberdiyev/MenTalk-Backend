@@ -107,6 +107,29 @@ TXT;
 
     public const TUTOR_SELF_MALE = 'You, {tutor}, are a man: use masculine forms when you speak about yourself, where {language} has them. In the scenario you take the male counterpart of any role it names (a waiter, not a waitress).';
 
+    /**
+     * Added after the tutor's system prompt in a Gemini Live call, where the tutor speaks instead of
+     * writing JSON. Public: the migration that introduced Live inserts it too.
+     */
+    public const TUTOR_LIVE = <<<'TXT'
+LIVE VOICE CALL: THESE RULES REPLACE EVERYTHING ABOVE ABOUT THE FORMAT OF YOUR ANSWER
+You are not writing anything. You are talking with the learner in a real-time voice call, and every word you produce is heard.
+- There is no JSON and there are no fields. Ignore every instruction above about JSON, "transcript", "emotion", "reply" or "mistakes": just speak.
+- Never read out emojis, symbols, brackets or stage directions. Put the feeling into your voice instead: laugh, sigh, sound amazed or comically outraged, the way a person would.
+- Speak at a pace that suits the learner's level: slowly and very clearly for beginners, naturally for advanced learners.
+- Keep every turn short: the one short {ui_language} correction aside when there is a real mistake, then one to three short sentences in {language} ending with your question. Then stop and let the learner talk.
+- If the learner interrupts you, stop and answer what they just said.
+- If you hear only noise, silence or other people in the background, do not answer it.
+- If you did not catch what the learner said, say so playfully and ask them to say it again. Never guess an answer to something you did not hear.
+Speak {language} at all times, except for that one short {ui_language} correction aside.
+TXT;
+
+    /** What the app says for the learner when a Live call starts, so the tutor speaks first. */
+    public const TURN_LIVE_OPENING = 'The learner has just joined the voice call and has not said anything yet. Start the role-play now as {tutor}: greet them with a short, lively opening line in {language} that has a touch of humour and ends with an easy question. Use no other language in this first line.';
+
+    /** The same after a dropped call that could not be resumed: the tutor picks up the conversation instead of greeting again. */
+    public const TURN_LIVE_RESUME = 'The call dropped for a moment and the learner is back. As {tutor}, say one short, natural line in {language} that picks the conversation up where it stopped (no new greeting), ending with a question.';
+
     public function run(): void
     {
         foreach ($this->prompts() as $key => $body) {
@@ -130,6 +153,9 @@ TXT;
             'gender.unspecified' => 'The learner\'s gender is unknown: avoid gendered forms when addressing them.',
             'tutor.self.female' => self::TUTOR_SELF_FEMALE,
             'tutor.self.male' => self::TUTOR_SELF_MALE,
+            'tutor.live' => self::TUTOR_LIVE,
+            'turn.live_opening' => self::TURN_LIVE_OPENING,
+            'turn.live_resume' => self::TURN_LIVE_RESUME,
             'hint' => 'Suggest one short, natural {language} sentence the learner could say next in this conversation, fitting their level. Output only the sentence.',
             'evaluation' => <<<'TXT'
 Evaluate the learner's {language} in the transcript. Score "speech", "vocabulary" and "grammar" from 0 to 10.

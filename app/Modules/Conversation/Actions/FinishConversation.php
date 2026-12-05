@@ -8,7 +8,9 @@ use App\Modules\Ai\Contracts\AiClient;
 use App\Modules\Ai\DTO\AiRequest;
 use App\Modules\Ai\Services\Gloss;
 use App\Modules\Ai\Services\PromptRenderer;
+use App\Modules\Conversation\Enums\ConversationMode;
 use App\Modules\Conversation\Enums\ConversationState;
+use App\Modules\Conversation\Events\LearnerMadeMistakes;
 use App\Modules\Conversation\Models\Conversation;
 use App\Modules\Conversation\Models\ConversationResult;
 use App\Modules\Conversation\Schemas\EvaluationSchema;
@@ -44,7 +46,7 @@ final readonly class FinishConversation
         $seconds = (int) $conversation->started_at->diffInSeconds(now());
         $user = $conversation->user()->first();
 
-        return DB::transaction(function () use ($conversation, $scores, $seconds, $user) {
+        $result = DB::transaction(function () use ($conversation, $scores, $seconds, $user) {
             $result = $conversation->result()->create($scores);
             $conversation->update([
                 'state' => ConversationState::Finished,
@@ -60,6 +62,19 @@ final readonly class FinishConversation
 
             return $result;
         });
+
+        // A Live call has no per-turn analysis: the mistakes notebook gets the ones the evaluation found.
+        if ($conversation->mode === ConversationMode::Live && $scores['mistakes'] !== []) {
+            event(new LearnerMadeMistakes(
+                $conversation->user_id,
+                $conversation->target_language,
+                $conversation->id,
+                $user?->profile?->interfaceLanguage()->value ?? InterfaceLanguage::Uzbek->value,
+                $scores['mistakes'],
+            ));
+        }
+
+        return $result;
     }
 
     private function evaluate(Conversation $conversation): array

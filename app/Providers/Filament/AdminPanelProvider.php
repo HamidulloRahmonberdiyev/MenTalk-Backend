@@ -58,13 +58,19 @@ final class AdminPanelProvider extends PanelProvider
             ]);
     }
 
-    /** Each module keeps its admin screens in its own `Filament/Resources`. */
+    /** Each module keeps its admin screens in its own `Filament/Resources`, and single pages (settings) in `Filament/Pages`. */
     private function discoverModuleResources(Panel $panel): Panel
     {
         foreach (glob(app_path('Modules/*/Filament/Resources'), GLOB_ONLYDIR) as $resources) {
             $module = basename(dirname($resources, 2));
 
             $panel->discoverResources(in: $resources, for: "App\\Modules\\{$module}\\Filament\\Resources");
+        }
+
+        foreach (glob(app_path('Modules/*/Filament/Pages'), GLOB_ONLYDIR) as $pages) {
+            $module = basename(dirname($pages, 2));
+
+            $panel->discoverPages(in: $pages, for: "App\\Modules\\{$module}\\Filament\\Pages");
         }
 
         return $panel;

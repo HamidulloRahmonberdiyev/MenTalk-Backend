@@ -35,6 +35,19 @@ final readonly class PromptBuilder
         return $system."\n".$this->renderer->render('tutor.self.'.$this->persona->gender($conversation)->value, $language);
     }
 
+    /**
+     * The same tutor for a Gemini Live call: everything above, then the Live rules (`tutor.live`), which
+     * replace the written-answer parts of it: no JSON, nothing but what is said aloud.
+     */
+    public function liveSystem(Conversation $conversation, TutorLanguage $language): string
+    {
+        $live = $this->renderer->render('tutor.live', $language, [
+            '{ui_language}' => $conversation->user->profile->interfaceLanguage()->englishName(),
+        ]);
+
+        return $this->system($conversation, $language)."\n\n".$live;
+    }
+
     public function userParts(TurnInput $input, TutorLanguage $language): array
     {
         return match ($input->kind) {

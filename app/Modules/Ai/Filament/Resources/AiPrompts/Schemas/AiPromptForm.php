@@ -20,6 +20,7 @@ final class AiPromptForm
     /** Placeholders the code substitutes; removing one silently breaks the tutor. */
     public const REQUIRED_PLACEHOLDERS = [
         'tutor.system' => ['{scenario}', '{topics}', '{learner}', '{level}', '{gender}', '{ui_language}', '{flow_rules}'],
+        'tutor.live' => ['{ui_language}'],
         'evaluation' => ['{gloss}'],
         'lookup' => ['{gloss}'],
         'translate' => ['{language}'],
@@ -33,6 +34,9 @@ final class AiPromptForm
         'tutor.system' => ['{language}', '{tutor}'],
         'turn.opening' => ['{language}'],
         'turn.audio' => ['{language}'],
+        'tutor.live' => ['{language}'],
+        'turn.live_opening' => ['{language}'],
+        'turn.live_resume' => ['{language}'],
         'hint' => ['{language}'],
         'evaluation' => ['{language}'],
         'lookup' => ['{language}'],

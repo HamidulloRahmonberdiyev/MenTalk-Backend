@@ -19,7 +19,15 @@ final class StartConversationRequest extends FormRequest
             // A tutor voice id (`GET tutor-voices`). Not checked against the list on purpose: one removed
             // since the app loaded it just means the default voice.
             'voice' => ['sometimes', 'nullable', 'integer'],
+            // The app can hold a Gemini Live call itself. Older apps never send it and stay on the classic chat.
+            'live' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /** A Live call is only offered to an app that can hold one and streams its first line itself. */
+    public function wantsLive(): bool
+    {
+        return $this->boolean('live') && $this->boolean('defer_opening');
     }
 
     public function voiceId(): ?int

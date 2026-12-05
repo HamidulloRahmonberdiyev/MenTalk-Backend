@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Conversation\Models;
 
 use App\Modules\Account\Models\User;
+use App\Modules\Conversation\Enums\ConversationMode;
 use App\Modules\Conversation\Enums\ConversationState;
 use Database\Factories\ConversationFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -29,6 +30,7 @@ final class Conversation extends Model
     {
         return [
             'state' => ConversationState::class,
+            'mode' => ConversationMode::class,
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
         ];

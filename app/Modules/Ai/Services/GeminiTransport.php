@@ -50,6 +50,31 @@ final class GeminiTransport
     }
 
     /**
+     * Creates an ephemeral token for one Live API call (`POST auth_tokens`), and returns Google's answer,
+     * whose `name` is the token. A refusal is logged with Google's own explanation: the token's setup is
+     * where a wrong model name or field shows up.
+     */
+    public function createAuthToken(array $body): array
+    {
+        $key = $this->keys->acquire();
+        $response = $this->http->post('auth_tokens', [
+            'json' => $body,
+            'headers' => ['x-goog-api-key' => $key],
+            'timeout' => 10,
+        ]);
+
+        if ($response->getStatusCode() !== 200) {
+            logger()->warning('Gemini Live token refused', [
+                'status' => $response->getStatusCode(),
+                'body' => mb_substr((string) $response->getBody(), 0, 2000),
+            ]);
+        }
+        $this->ensureOk($response, $key);
+
+        return json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
      * `generate()` as server-sent events: `$onText` gets each piece of the answer's text as it is
      * written. A connection that breaks halfway counts as the model being unavailable.
      *
