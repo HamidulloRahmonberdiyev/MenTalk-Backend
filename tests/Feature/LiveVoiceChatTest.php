@@ -155,6 +155,19 @@ final class LiveVoiceChatTest extends TestCase
         $this->assertCount(1, $this->sent);
     }
 
+    public function test_reconnecting_a_call_does_not_use_up_the_learners_calls(): void
+    {
+        $this->enableLive(['daily_sessions' => 1]);
+        $this->token();
+        $this->token('auth_tokens/second');
+        $id = $this->start()['conversation_id'];
+
+        $this->actingAs($this->user)->postJson("/api/v1/conversations/{$id}/live", ['resumable' => true])->assertOk();
+
+        $this->assertSame('classic', $this->start()['mode']);
+        $this->assertCount(2, $this->sent);
+    }
+
     public function test_a_resumed_call_gets_a_new_token_and_no_opening(): void
     {
         $this->enableLive();

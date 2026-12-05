@@ -6,6 +6,7 @@ namespace App\Modules\Conversation\Actions;
 
 use App\Modules\Ai\Services\GeminiLiveTokens;
 use App\Modules\Ai\Services\PromptRenderer;
+use App\Modules\Conversation\Enums\ConversationMode;
 use App\Modules\Conversation\Enums\TurnRole;
 use App\Modules\Conversation\Models\Conversation;
 use App\Modules\Conversation\Models\LiveSettings;
@@ -28,7 +29,16 @@ use Throwable;
  */
 final readonly class OpenLiveSession
 {
+    /** Calls a learner may start a day (the admins' `daily_sessions`). */
     public const QUOTA = 'live_sessions';
+
+    /**
+     * New tokens for a call already under way (its connection dropped, or its token ran out), counted
+     * per conversation and day instead of against the learner's calls: a long call needs a few.
+     */
+    public const RECONNECT_QUOTA = 'live_reconnects';
+
+    private const RECONNECTS_PER_CALL = 20;
 
     /** How much of the conversation a call that could not be resumed is told about. */
     private const HISTORY_TURNS = 24;
@@ -50,7 +60,7 @@ final readonly class OpenLiveSession
     {
         $settings = LiveSettings::current();
 
-        if (! $settings->enabled || ! DailyQuota::consume(self::QUOTA, (string) $conversation->user_id, $settings->daily_sessions)) {
+        if (! $settings->enabled || ! $this->allowed($conversation, $settings)) {
             return null;
         }
 
@@ -82,6 +92,14 @@ final readonly class OpenLiveSession
 
             return null;
         }
+    }
+
+    /** A conversation already on a call is reconnecting; any other is starting one. */
+    private function allowed(Conversation $conversation, LiveSettings $settings): bool
+    {
+        return $conversation->mode === ConversationMode::Live
+            ? DailyQuota::consume(self::RECONNECT_QUOTA, (string) $conversation->id, self::RECONNECTS_PER_CALL)
+            : DailyQuota::consume(self::QUOTA, (string) $conversation->user_id, $settings->daily_sessions);
     }
 
     /**
